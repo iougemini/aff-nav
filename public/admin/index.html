@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>后台管理 - NieGe Meta AFF Navigation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 7V17M7.5 10L12 12.5L16.5 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>NieGe Meta AFF Navigation 后台</strong>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <a class="admin-entry-btn" href="/">返回前台</a>
+        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切换主题">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+        </button>
+        <button type="button" class="btn-sm" id="logoutBtn" hidden>退出登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-shell">
+    <section class="login-panel" id="loginPanel" hidden>
+      <h1>管理员登录</h1>
+      <p>请输入环境变量中配置的后台管理密码（`ADMIN_PASSWORD`）</p>
+      <div class="alert-warn" id="authConfigWarn" hidden>
+        当前尚未检测到 `ADMIN_PASSWORD`，请在 `.dev.vars` 或 Cloudflare Secret 中配置后重启服务。
+      </div>
+      <form class="form-grid" id="loginForm">
+        <div class="field">
+          <label for="loginPassword">管理密码</label>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="请输入管理密码">
+        </div>
+        <button type="submit" class="btn-primary">登录后台</button>
+      </form>
+    </section>
+
+    <section id="adminApp" hidden>
+      <div class="alert-warn" id="kvWarning" hidden>
+        当前未检测到 KV 存储绑定（`NAV_KV`），在线编辑将无法持久化。请参考 README 绑定 Cloudflare KV 命名空间。
+      </div>
+
+      <div class="admin-tabs" id="adminTabs" role="tablist">
+        <button type="button" class="cat-tab is-active" data-tab="overview">数据概览</button>
+        <button type="button" class="cat-tab" data-tab="sites">站点管理</button>
+        <button type="button" class="cat-tab" data-tab="categories">分类管理</button>
+        <button type="button" class="cat-tab" data-tab="settings">站点设置与 FAQ</button>
+        <button type="button" class="cat-tab" data-tab="json">JSON 数据中心</button>
+      </div>
+
+      <!-- 概览 -->
+      <section class="admin-panel-card" id="tab-overview">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="panel-toolbar">
+          <h2 class="section-title-sm">热门点击与分类分布</h2>
+        </div>
+        <div class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>分类</th>
+                <th>站点数</th>
+                <th>可见状态</th>
+                <th>排序权重</th>
+              </tr>
+            </thead>
+            <tbody id="overviewCatBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 站点管理 -->
+      <section class="admin-panel-card" id="tab-sites" hidden>
+        <div class="panel-toolbar">
+          <div class="filter-controls">
+            <label class="select-wrap">
+              <span class="sr-only">按分类筛选</span>
+              <select id="adminSiteCatFilter">
+                <option value="all">全部分类</option>
+              </select>
+            </label>
+            <input id="adminSiteSearch" type="search" placeholder="搜索站点名称或推广码..." style="height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--bg-subtle);">
+          </div>
+          <button type="button" class="btn-primary" id="addSiteBtn">+ 新增站点</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>站点</th>
+                <th>所属分类</th>
+                <th>类型 / 推广码</th>
+                <th>状态 / 点击</th>
+                <th>排序</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="sitesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 分类管理 -->
+      <section class="admin-panel-card" id="tab-categories" hidden>
+        <div class="panel-toolbar">
+          <h2 class="section-title-sm">分类管理（支持排序、图标与显隐控制）</h2>
+          <button type="button" class="btn-primary" id="addCatBtn">+ 新增分类</button>
+        </div>
+        <div class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>图标 & 名称</th>
+                <th>Slug / ID</th>
+                <th>描述</th>
+                <th>站点数</th>
+                <th>排序 / 显示</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="catsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 设置与 FAQ -->
+      <section class="admin-panel-card" id="tab-settings" hidden>
+        <form class="form-grid" id="settingsForm">
+          <div class="form-row-2">
+            <div class="field">
+              <label for="setSiteName">网站名称</label>
+              <input id="setSiteName" type="text" required>
+            </div>
+            <div class="field">
+              <label for="setSiteSubtitle">网站副标题</label>
+              <input id="setSiteSubtitle" type="text">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="setAnnouncement">顶部公告内容</label>
+            <textarea id="setAnnouncement"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="setFooterDisclaimer">页脚免责声明</label>
+            <textarea id="setFooterDisclaimer"></textarea>
+          </div>
+
+          <div class="checkbox-row">
+            <label class="checkbox-label"><input id="setShowAnnouncement" type="checkbox"> 显示顶部公告</label>
+            <label class="checkbox-label"><input id="setShowCompareTable" type="checkbox"> 显示横向对比表</label>
+            <label class="checkbox-label"><input id="setShowFaq" type="checkbox"> 显示常见问题 FAQ</label>
+          </div>
+
+          <div class="panel-toolbar" style="margin-top:12px;margin-bottom:4px;">
+            <h2 class="section-title-sm">常见问题（FAQ）列表</h2>
+            <button type="button" class="btn-sm" id="addFaqBtn">+ 添加问答</button>
+          </div>
+          <div class="form-grid" id="faqEditorList"></div>
+
+          <div>
+            <button type="submit" class="btn-primary">保存设置与 FAQ</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- JSON 数据中心 -->
+      <section class="admin-panel-card" id="tab-json" hidden>
+        <div class="panel-toolbar">
+          <h2 class="section-title-sm">JSON 数据导入 / 导出 / 备份恢复</h2>
+          <div class="row-actions">
+            <button type="button" class="btn-sm" id="downloadJsonBtn">下载 JSON 备份</button>
+            <label class="btn-sm" style="display:inline-flex;align-items:center;cursor:pointer;">
+              从文件读取
+              <input type="file" id="uploadJsonFile" accept="application/json,.json" hidden>
+            </label>
+            <button type="button" class="btn-primary" id="importJsonBtn">校验并保存覆盖</button>
+            <button type="button" class="btn-danger" id="resetSeedBtn">重置为初始种子数据</button>
+          </div>
+        </div>
+        <textarea id="jsonEditor" class="json-editor" spellcheck="false" aria-label="完整导航站 JSON 数据"></textarea>
+      </section>
+    </section>
+  </main>
+
+  <!-- 站点编辑弹窗 -->
+  <dialog class="modal-dialog" id="siteModal" closedby="any" aria-labelledby="siteModalTitle">
+    <form id="siteForm">
+      <div class="modal-header">
+        <h2 id="siteModalTitle">新增站点</h2>
+        <button type="button" class="btn-sm" data-close-modal="siteModal">关闭</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="siteEditId">
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteNameInput">站点名称 *</label>
+            <input id="siteNameInput" type="text" required>
+          </div>
+          <div class="field">
+            <label for="siteCatSelect">所属分类 *</label>
+            <select id="siteCatSelect" required></select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteUrlInput">跳转链接（含 AFF 参数）*</label>
+            <input id="siteUrlInput" type="url" required placeholder="https://...">
+          </div>
+          <div class="field">
+            <label for="siteCtaInput">按钮文案</label>
+            <input id="siteCtaInput" type="text" placeholder="查看福利并注册">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="sitePricingSelect">计费类型</label>
+            <select id="sitePricingSelect">
+              <option value="free">免费公益</option>
+              <option value="freemium">免费+付费</option>
+              <option value="paid">付费优选</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="siteBadgeInput">类型角标文案</label>
+            <input id="siteBadgeInput" type="text" placeholder="免费公益 / 性价比VPS">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteAvatarInput">图标字符（1-2字）</label>
+            <input id="siteAvatarInput" type="text" maxlength="2" placeholder="自动取首字">
+          </div>
+          <div class="field">
+            <label for="sitePromoInput">推广码 / 邀请码</label>
+            <input id="sitePromoInput" type="text" placeholder="可选">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="siteSummaryInput">一句话简介</label>
+          <input id="siteSummaryInput" type="text" placeholder="核心亮点与使用场景说明">
+        </div>
+
+        <div class="field">
+          <label for="siteWelfareInput">新用户福利 / 核心优惠</label>
+          <textarea id="siteWelfareInput" placeholder="如：注册送 $1000 额度，首单 5 折等"></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteQuotaSummaryInput">额度 / 套餐摘要</label>
+            <input id="siteQuotaSummaryInput" type="text" placeholder="如：300 额度 / 天">
+          </div>
+          <div class="field">
+            <label for="siteQuotaNoteInput">额度补充说明</label>
+            <input id="siteQuotaNoteInput" type="text" placeholder="如：每日 0 点刷新">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteModelsInput">支持模型 / 规格（逗号分隔）</label>
+            <input id="siteModelsInput" type="text" placeholder="如：DeepSeek, GPT, 1C1G">
+          </div>
+          <div class="field">
+            <label for="siteTagsInput">特性标签（逗号分隔）</label>
+            <input id="siteTagsInput" type="text" placeholder="如：连续签到, 免KYC">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteRulesTitleInput">折叠规则标题</label>
+            <input id="siteRulesTitleInput" type="text" value="规则与说明">
+          </div>
+          <div class="field">
+            <label for="siteStatusSelect">站点状态</label>
+            <select id="siteStatusSelect">
+              <option value="active">正常可用</option>
+              <option value="testing">待实测</option>
+              <option value="inactive">可能失效</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="siteRulesInput">详细规则（每行一条）</label>
+          <textarea id="siteRulesInput" placeholder="每行输入一条规则说明"></textarea>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="siteSortInput">排序权重（越小越靠前）</label>
+            <input id="siteSortInput" type="number" value="10">
+          </div>
+          <div class="checkbox-row" style="align-self:end;padding-bottom:6px;">
+            <label class="checkbox-label"><input id="siteFeaturedInput" type="checkbox"> 推荐置顶</label>
+            <label class="checkbox-label"><input id="siteVisibleInput" type="checkbox" checked> 前台显示</label>
+            <label class="checkbox-label"><input id="siteKycInput" type="checkbox"> 需要 KYC</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close-modal="siteModal">取消</button>
+        <button type="submit" class="btn-primary">保存站点</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 分类编辑弹窗 -->
+  <dialog class="modal-dialog" id="catModal" closedby="any" aria-labelledby="catModalTitle">
+    <form id="catForm">
+      <div class="modal-header">
+        <h2 id="catModalTitle">新增分类</h2>
+        <button type="button" class="btn-sm" data-close-modal="catModal">关闭</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="catEditId">
+        <div class="form-row-2">
+          <div class="field">
+            <label for="catNameInput">分类名称 *</label>
+            <input id="catNameInput" type="text" required>
+          </div>
+          <div class="field">
+            <label for="catSlugInput">Slug 标识</label>
+            <input id="catSlugInput" type="text" placeholder="如：vps, ai-relay">
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="catIconInput">图标 Emoji</label>
+            <input id="catIconInput" type="text" value="📁">
+          </div>
+          <div class="field">
+            <label for="catSortInput">排序权重</label>
+            <input id="catSortInput" type="number" value="1">
+          </div>
+        </div>
+        <div class="field">
+          <label for="catDescInput">分类简介</label>
+          <input id="catDescInput" type="text" placeholder="展示在分类标题下方">
+        </div>
+        <label class="checkbox-label"><input id="catVisibleInput" type="checkbox" checked> 前台可见</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close-modal="catModal">取消</button>
+        <button type="submit" class="btn-primary">保存分类</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/assets/admin.js"></script>
+</body>
+</html>

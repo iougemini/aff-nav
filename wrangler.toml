@@ -1,0 +1,14 @@
+name = "aff-nav"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/go/*"]
+
+# 请在 Cloudflare 控制台或通过 `npx wrangler kv namespace create NAV_KV` 创建命名空间，
+# 然后把下方 id 替换为真实的 KV Namespace ID（本地 `wrangler dev` 会自动使用模拟 KV）。
+[[kv_namespaces]]
+binding = "NAV_KV"
+id = "00000000000000000000000000000000"
