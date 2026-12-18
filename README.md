@@ -1,4 +1,4 @@
-# AFF 精选导航（aff-nav）
+# NieGe Meta AFF Navigation（aff-nav）
 
 基于 **Cloudflare Workers (Static Assets) + Cloudflare KV (JSON)** 构建的 AFF 资源导航站，包含前台导航页与独立后台管理系统，零重型构建工具依赖。
 

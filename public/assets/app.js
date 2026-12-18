@@ -378,7 +378,7 @@ function renderAll() {
 
 function applyGlobalSettings() {
   const { settings, updatedAt } = state.data;
-  const siteName = settings.siteName || 'AFF 精选导航';
+  const siteName = settings.siteName || 'NieGe Meta AFF Navigation';
   document.title = siteName;
   els.siteName.textContent = siteName;
   els.updatedPill.textContent = `更新 ${updatedAt || '--'}`;
