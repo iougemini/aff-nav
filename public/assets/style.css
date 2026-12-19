@@ -153,11 +153,11 @@ button {
 }
 
 .brand-favicon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
-  border: 1px solid var(--sw-ink);
-  background-color: var(--sw-surface);
+  border: 0;
+  background-color: transparent;
 }
 
 .brand-name {
@@ -491,26 +491,47 @@ button {
 }
 
 .site-icon-box {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--sw-ink);
-  background-color: var(--sw-paper);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  border: 0;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
 .site-favicon-img {
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 44px;
+  max-height: 44px;
   object-fit: contain;
+  object-position: center;
   display: block;
 }
 
+/* 对源图自带厚透明内边距的图标做光学尺寸补偿，使视觉主体与其他满铺图标保持齐平 */
+.site-favicon-img[src*="v2ex.com"],
+.site-favicon-img[src*="sb.sb"],
+.site-favicon-img[src*="openminds.one"],
+.site-favicon-img[src*="free.hiyo.top"] {
+  transform: scale(1.24);
+}
+
 .site-avatar-fallback {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 1.35rem;
+  line-height: 1;
   color: var(--sw-ink);
 }
 
@@ -708,6 +729,15 @@ button {
   background-color: var(--sw-paper);
   border-left: 3px solid var(--sw-red);
   font-size: var(--text-sm);
+}
+
+.donation-needed-note {
+  padding: 8px 10px;
+  background-color: var(--sw-paper);
+  border-left: 3px solid var(--sw-red);
+  font-size: var(--text-sm);
+  color: var(--sw-ink);
+  font-weight: 600;
 }
 
 /* 列表视图 */
