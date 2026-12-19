@@ -104,6 +104,10 @@ button {
   cursor: pointer;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -514,14 +518,6 @@ button {
   object-fit: contain;
   object-position: center;
   display: block;
-}
-
-/* 对源图自带厚透明内边距的图标做光学尺寸补偿，使视觉主体与其他满铺图标保持齐平 */
-.site-favicon-img[src*="v2ex.com"],
-.site-favicon-img[src*="sb.sb"],
-.site-favicon-img[src*="openminds.one"],
-.site-favicon-img[src*="free.hiyo.top"] {
-  transform: scale(1.24);
 }
 
 .site-avatar-fallback {
